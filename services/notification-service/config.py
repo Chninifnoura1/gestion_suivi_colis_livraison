@@ -17,7 +17,7 @@ class Config:
     SMTP_USER = os.getenv("SMTP_USER", "")
     SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
     SMTP_FROM = os.getenv("SMTP_FROM", "")
-    NOTIFICATION_MODE = os.getenv("NOTIFICATION_MODE", "mock").lower()
+    NOTIFICATION_MODE = (os.getenv("NOTIFICATION_MODE", "real").lower() or "real")
     INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY")
     DB_CONNECT_RETRIES = int(os.getenv("DB_CONNECT_RETRIES", "10"))
     DB_RETRY_DELAY = float(os.getenv("DB_RETRY_DELAY", "2"))

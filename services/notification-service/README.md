@@ -15,7 +15,7 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Renseignez les valeurs PostgreSQL dans `.env`. Le mode d'envoi par défaut `mock` consigne les emails dans le journal et les marque comme envoyés; le mode `real` utilise SMTP avec STARTTLS.
+Renseignez les valeurs PostgreSQL et SMTP dans `.env`. Le service envoie les notifications par email via SMTP avec STARTTLS. Configurez `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, et, si le serveur exige une authentification, `SMTP_USER` et `SMTP_PASSWORD`. Utilisez un mot de passe d'application lorsque votre fournisseur l'exige. Gardez ces valeurs secrètes et ne les ajoutez pas à Git.
 
 ```powershell
 $env:POSTGRES_DB = "suivi_colis"
@@ -24,9 +24,16 @@ $env:POSTGRES_PASSWORD = "<mot-de-passe-local>"
 $env:POSTGRES_HOST = "localhost"
 $env:POSTGRES_PORT = "5432"
 $env:PORT = "5005"
-$env:NOTIFICATION_MODE = "mock"
+$env:NOTIFICATION_MODE = "real"
+$env:SMTP_HOST = "smtp.example.com"
+$env:SMTP_PORT = "587"
+$env:SMTP_USER = "notifications@example.com"
+$env:SMTP_PASSWORD = "<mot-de-passe-application>"
+$env:SMTP_FROM = "notifications@example.com"
 python app.py
 ```
+
+Le mode `mock` reste disponible pour les essais locaux sans envoi réel. Définissez `NOTIFICATION_MODE=mock` uniquement dans cet objectif.
 
 Le fichier `.env` est chargé automatiquement. Le démarrage local vérifie la connexion PostgreSQL avec plusieurs tentatives. Si `INTERNAL_API_KEY` est configurée, incluez `-H "X-Internal-Key: <valeur>"` à chaque requête POST.
 
@@ -41,7 +48,12 @@ docker run --rm -p 5005:5005 `
   -e POSTGRES_HOST="host.docker.internal" `
   -e POSTGRES_PORT="5432" `
   -e PORT="5005" `
-  -e NOTIFICATION_MODE="mock" `
+  -e NOTIFICATION_MODE="real" `
+  -e SMTP_HOST="smtp.example.com" `
+  -e SMTP_PORT="587" `
+  -e SMTP_USER="notifications@example.com" `
+  -e SMTP_PASSWORD="<mot-de-passe-application>" `
+  -e SMTP_FROM="notifications@example.com" `
   notification-service:local
 ```
 
@@ -62,7 +74,7 @@ Utilisez `POSTGRES_HOST=postgres` dans le réseau Docker Compose de l'équipe. N
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       PORT: 5005
-      NOTIFICATION_MODE: ${NOTIFICATION_MODE:-mock}
+      NOTIFICATION_MODE: ${NOTIFICATION_MODE:-real}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}

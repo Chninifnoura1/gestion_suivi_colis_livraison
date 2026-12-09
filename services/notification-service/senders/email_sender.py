@@ -1,5 +1,6 @@
 import logging
 import smtplib
+import ssl
 from email.message import EmailMessage
 
 logger = logging.getLogger(__name__)
@@ -18,6 +19,8 @@ class EmailSender:
         required = ("SMTP_HOST", "SMTP_FROM")
         if not all(self.config.get(key) for key in required):
             raise ValueError("SMTP_HOST et SMTP_FROM sont requis en mode real")
+        if self.config.get("SMTP_USER") and not self.config.get("SMTP_PASSWORD"):
+            raise ValueError("SMTP_PASSWORD est requis lorsque SMTP_USER est configuré")
 
         message = EmailMessage()
         message["Subject"] = subject
@@ -26,7 +29,9 @@ class EmailSender:
         message.set_content(body)
 
         with smtplib.SMTP(self.config["SMTP_HOST"], self.config["SMTP_PORT"], timeout=20) as smtp:
-            smtp.starttls()
+            smtp.starttls(context=ssl.create_default_context())
             if self.config.get("SMTP_USER"):
-                smtp.login(self.config["SMTP_USER"], self.config.get("SMTP_PASSWORD", ""))
+                # Providers such as Gmail display app passwords in groups.
+                password = "".join(self.config["SMTP_PASSWORD"].split())
+                smtp.login(self.config["SMTP_USER"], password)
             smtp.send_message(message)
